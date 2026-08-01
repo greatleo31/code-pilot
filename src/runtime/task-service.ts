@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { TaskRun, type TaskSnapshot } from "../domain/task.js";
+import { TaskRun, type TaskSessionRef, type TaskSnapshot } from "../domain/task.js";
 
 export class TaskService {
   private readonly tasks = new Map<string, TaskRun>();
@@ -42,6 +42,24 @@ export class TaskService {
   complete(id: string): TaskSnapshot {
     const task = this.requireTask(id);
     task.complete();
+    return this.persist(task);
+  }
+
+  fail(id: string, reason: string): TaskSnapshot {
+    const task = this.requireTask(id);
+    task.fail(reason);
+    return this.persist(task);
+  }
+
+  attachSession(id: string, session: TaskSessionRef): TaskSnapshot {
+    const task = this.requireTask(id);
+    task.attachSession(session);
+    return this.persist(task);
+  }
+
+  resumeExecution(id: string): TaskSnapshot {
+    const task = this.requireTask(id);
+    task.resumeExecution();
     return this.persist(task);
   }
 

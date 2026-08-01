@@ -13,11 +13,13 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test dist/tests/**/*.test.js",
-    "check": "tsc --noEmit -p tsconfig.json"
+    "check": "tsc --noEmit -p tsconfig.json",
+    "demo": "npm run build && node dist/src/cli.js demo .",
+    "benchmark": "npm run build && node dist/src/benchmark.js"
   },
   "dependencies": {
-    "@earendil-works/pi-ai": "^0.82.1",
-    "@earendil-works/pi-tui": "^0.82.1"
+    "@earendil-works/pi-agent-core": "0.83.0",
+    "@earendil-works/pi-ai": "0.83.0"
   },
   "devDependencies": {
     "@types/node": "^24.12.0",
