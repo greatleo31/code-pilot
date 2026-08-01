@@ -12,4 +12,5 @@ test("state-changing and destructive tools are controlled", () => {
   assert.equal(policy.decide({ name: "edit", arguments: {}, approved: false }).allowed, false);
   assert.equal(policy.decide({ name: "edit", arguments: {}, approved: true }).allowed, true);
   assert.equal(policy.decide({ name: "bash", arguments: { command: "rm -rf /" }, approved: true }).allowed, false);
+  assert.equal(policy.decide({ name: "bash", arguments: { command: "git clean -fd" }, approved: true }).allowed, false);
 });
