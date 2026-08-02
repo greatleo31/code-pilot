@@ -19,6 +19,15 @@ export type TaskEvent = {
   detail: string;
 };
 
+export type TaskSessionRef = {
+  id: string;
+  createdAt: string;
+  cwd: string;
+  path: string;
+  parentSessionPath?: string;
+  metadata?: Record<string, unknown>;
+};
+
 export type TaskSnapshot = {
   id: string;
   goal: string;
@@ -28,6 +37,7 @@ export type TaskSnapshot = {
   planHash?: string;
   snapshotVersion?: string;
   approvedBy?: string;
+  session?: TaskSessionRef;
   events: TaskEvent[];
 };
 
@@ -43,6 +53,7 @@ export class TaskRun {
   private planHash?: string;
   private snapshotVersion?: string;
   private approvedBy?: string;
+  private session?: TaskSessionRef;
 
   constructor(goal: string, workspace: string, id: string = randomUUID(), restored?: TaskSnapshot) {
     if (!goal.trim() || !workspace.trim()) throw new TaskStateError("goal and workspace are required");
@@ -55,6 +66,7 @@ export class TaskRun {
       this.planHash = restored.planHash;
       this.snapshotVersion = restored.snapshotVersion;
       this.approvedBy = restored.approvedBy;
+      this.session = restored.session ? structuredClone(restored.session) : undefined;
       this.events = restored.events.map((event) => ({ ...event }));
       return;
     }
@@ -93,6 +105,22 @@ export class TaskRun {
     this.transition("RUNNING", "REVIEWING", "REVIEW_STARTED");
   }
 
+  resumeExecution(): void {
+    if (this.status === "RUNNING") return;
+    if (this.status !== "REVIEWING" && this.status !== "FAILED") {
+      throw new TaskStateError(`cannot resume execution from ${this.status}`);
+    }
+    this.status = "RUNNING";
+    this.record("TASK_RESUMED", this.session?.id ?? "without-session");
+  }
+
+  attachSession(session: TaskSessionRef): void {
+    if (this.status !== "RUNNING") throw new TaskStateError(`cannot attach session from ${this.status}`);
+    if (this.session?.id === session.id && this.session.path === session.path) return;
+    this.session = structuredClone(session);
+    this.record("SESSION_ATTACHED", session.id);
+  }
+
   complete(): void {
     this.transition("REVIEWING", "COMPLETED", "TASK_COMPLETED");
   }
@@ -121,6 +149,7 @@ export class TaskRun {
       planHash: this.planHash,
       snapshotVersion: this.snapshotVersion,
       approvedBy: this.approvedBy,
+      session: this.session ? structuredClone(this.session) : undefined,
       events: [...this.events],
     };
   }
